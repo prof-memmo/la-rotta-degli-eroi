@@ -16,7 +16,7 @@
   <!-- FontAwesome Icons CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Stylesheet di Progetto -->
-  <link rel="stylesheet" href="css/style.css?v=20261124_mobile_zoom">
+  <link rel="stylesheet" href="css/style.css?v=20261206_mobile_map">
   <link rel="stylesheet" href="css/components.css?v=20261121_tempio_center">
 
   <style>
@@ -457,12 +457,12 @@
               <path id="path-Worms-Reno" d="M 740 80 L 580 80" class="map-path"></path>
 
               <!-- Mappa decorativa: Disegno pergamena stilizzata e confini in SVG -->
-              <rect x="5" y="5" width="890" height="540" fill="none" stroke="var(--gold-dark)" stroke-width="3" rx="10"></rect>
-              <path d="M 15 25 L 25 15 M 885 25 L 875 15 M 15 525 L 25 535 M 885 525 L 875 535" stroke="var(--gold)" stroke-width="2"></path>
+              <rect id="map-border-rect" x="5" y="5" width="890" height="540" fill="none" stroke="var(--gold-dark)" stroke-width="3" rx="10"></rect>
+              <path class="map-decor-desktop" d="M 15 25 L 25 15 M 885 25 L 875 15 M 15 525 L 25 535 M 885 525 L 875 535" stroke="var(--gold)" stroke-width="2"></path>
 
               <!-- Disegno onde marine decorative per riempire la mappa -->
-              <path d="M 100 280 Q 110 275 120 280 T 140 280 M 500 80 Q 510 75 520 80 T 540 80" stroke="rgba(212,175,55,0.15)" fill="none" stroke-width="1.5"></path>
-              <path d="M 680 200 Q 690 195 700 200 T 720 200" stroke="rgba(212,175,55,0.15)" fill="none" stroke-width="1.5"></path>
+              <path class="map-decor-desktop" d="M 100 280 Q 110 275 120 280 T 140 280 M 500 80 Q 510 75 520 80 T 540 80" stroke="rgba(212,175,55,0.15)" fill="none" stroke-width="1.5"></path>
+              <path class="map-decor-desktop" d="M 680 200 Q 690 195 700 200 T 720 200" stroke="rgba(212,175,55,0.15)" fill="none" stroke-width="1.5"></path>
 
               <!-- Nodi Introduttivi (sempre nel 1° quadrimestre) -->
               <g class="map-node" id="node-Accademia" transform="translate(80, 480)">
@@ -1107,7 +1107,7 @@
   <script src="js/live-editor.js?v=20260819c"></script>
   <script src="js/services/rules-service.js?v=20261121_rules_adminfix"></script>
   <script src="js/dashboard/admin-logic.js?v=20260819c"></script>
-  <script src="js/app.js?v=20261121_nav_oneline"></script>
+  <script src="js/app.js?v=20261206_mobile_map"></script>
   <!-- 6. Mini-giochi Interattivi -->
   <script src="js/minigames.js?v=20260930_eroi_minigames_v2"></script>
 
