@@ -3599,8 +3599,11 @@ window.finalizzaStudente = async function() {
 
     renderTeacherDocenti: function() {
       const user = Auth.getUser();
+      if (!user) return;
       const isAdmin = user.role === 'admin';
-      const myClasses = window.EroiDB.getClasses().filter(c => isAdmin || c.teacher === user.email || (c.collaborators && c.collaborators.includes(user.email)));
+      const rawClasses = window.EroiDB.getClasses();
+      const classesList = Array.isArray(rawClasses) ? rawClasses : Object.values(rawClasses || {});
+      const myClasses = classesList.filter(c => isAdmin || c.teacher === user.email || (c.collaborators && c.collaborators.includes(user.email)));
       
       const colleagueEmails = new Set();
       myClasses.forEach(c => {
