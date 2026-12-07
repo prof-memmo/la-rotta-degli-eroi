@@ -6263,7 +6263,8 @@ window.finalizzaStudente = async function() {
       this.renderTeacherDiarioToggles();
       const diaries = window.EroiDB.getDiaries();
       const students = window.EroiDB.getAllStudents();
-      const classes = window.EroiDB.getClasses();
+      const rawClasses = window.EroiDB.getClasses();
+      const classes = Array.isArray(rawClasses) ? rawClasses : Object.values(rawClasses || {});
       
       const listContainer = document.getElementById('teacher-diaries-list');
       if (!listContainer) return;
