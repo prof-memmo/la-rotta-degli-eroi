@@ -1991,8 +1991,119 @@ window.finalizzaStudente = async function() {
       }
     },
 
+    // --- RESPONSIVE VERTICAL SERPENTINE MAP (<= 768px) ---
+    applyResponsiveMapLayout: function() {
+      const svg = document.getElementById('map-svg-overlay');
+      if (!svg) return;
+
+      const isMobile = window.innerWidth <= 768;
+      if (svg.dataset.mapLayout === (isMobile ? 'mobile' : 'desktop')) return;
+      svg.dataset.mapLayout = isMobile ? 'mobile' : 'desktop';
+
+      const desktopNodes = {
+        'Accademia': [80, 480],
+        'Miti di Fondazione': [260, 480],
+        'Biblioteca': [380, 400],
+        'Archivio': [240, 310],
+        'Olimpo': [80, 220],
+        'Creta': [80, 80],
+        'Troia': [240, 80],
+        'Itaca': [380, 140],
+        'Lazio': [500, 200],
+        'Aquisgrana': [380, 290],
+        'Roncisvalle': [620, 400],
+        'Camelot': [740, 450],
+        'Foresta di Brocelandia': [840, 350],
+        'Castello del Graal': [660, 220],
+        'Worms': [740, 80],
+        'Reno': [580, 80]
+      };
+
+      const mobileNodes = {
+        'Accademia': [115, 72],
+        'Miti di Fondazione': [305, 168],
+        'Biblioteca': [115, 264],
+        'Archivio': [305, 360],
+        'Olimpo': [115, 456],
+        'Creta': [305, 552],
+        'Troia': [115, 648],
+        'Itaca': [305, 744],
+        'Lazio': [115, 840],
+        'Aquisgrana': [305, 936],
+        'Roncisvalle': [115, 1032],
+        'Camelot': [305, 1128],
+        'Foresta di Brocelandia': [115, 1224],
+        'Castello del Graal': [305, 1320],
+        'Worms': [115, 1416],
+        'Reno': [305, 1512]
+      };
+
+      const pathDefs = [
+        ['path-Accademia-Miti-di-Fondazione', 'Accademia', 'Miti di Fondazione'],
+        ['path-Miti-di-Fondazione-Biblioteca', 'Miti di Fondazione', 'Biblioteca'],
+        ['path-Biblioteca-Archivio', 'Biblioteca', 'Archivio'],
+        ['path-Archivio-Olimpo', 'Archivio', 'Olimpo'],
+        ['path-Olimpo-Creta', 'Olimpo', 'Creta'],
+        ['path-Creta-Troia', 'Creta', 'Troia'],
+        ['path-Troia-Itaca', 'Troia', 'Itaca'],
+        ['path-Itaca-Lazio', 'Itaca', 'Lazio'],
+        ['path-Lazio-Aquisgrana', 'Lazio', 'Aquisgrana'],
+        ['path-Aquisgrana-Roncisvalle', 'Aquisgrana', 'Roncisvalle'],
+        ['path-Roncisvalle-Camelot', 'Roncisvalle', 'Camelot'],
+        ['path-Camelot-Brocelandia', 'Camelot', 'Foresta di Brocelandia'],
+        ['path-Brocelandia-Graal', 'Foresta di Brocelandia', 'Castello del Graal'],
+        ['path-Graal-Worms', 'Castello del Graal', 'Worms'],
+        ['path-Worms-Reno', 'Worms', 'Reno']
+      ];
+
+      const coords = isMobile ? mobileNodes : desktopNodes;
+      svg.setAttribute('viewBox', isMobile ? '0 0 420 1595' : '0 0 900 550');
+
+      const borderRect = document.getElementById('map-border-rect');
+      if (borderRect) {
+        borderRect.setAttribute('x', isMobile ? '6' : '5');
+        borderRect.setAttribute('y', isMobile ? '6' : '5');
+        borderRect.setAttribute('width', isMobile ? '408' : '890');
+        borderRect.setAttribute('height', isMobile ? '1583' : '540');
+      }
+
+      Object.keys(coords).forEach(area => {
+        const node = document.getElementById(`node-${area}`);
+        if (!node) return;
+        const [x, y] = coords[area];
+        node.setAttribute('transform', `translate(${x}, ${y})`);
+      });
+
+      const renoNode = document.getElementById('node-Reno');
+      if (renoNode) {
+        const renoLabel = renoNode.querySelector('text:not(.map-node-emoji)');
+        if (renoLabel) renoLabel.setAttribute('y', isMobile ? '52' : '-42');
+      }
+
+      pathDefs.forEach(([pathId, fromArea, toArea]) => {
+        const pathEl = document.getElementById(pathId);
+        if (!pathEl) return;
+        const [x1, y1] = coords[fromArea];
+        const [x2, y2] = coords[toArea];
+        if (isMobile) {
+          if (x1 === x2) {
+            const bulge = x1 > 210 ? 348 : 72;
+            const my = Math.round((y1 + y2) / 2);
+            pathEl.setAttribute('d', `M ${x1} ${y1} Q ${bulge} ${my} ${x2} ${y2}`);
+          } else {
+            const cy1 = y1 + 48;
+            const cy2 = y2 - 48;
+            pathEl.setAttribute('d', `M ${x1} ${y1} C ${x1} ${cy1}, ${x2} ${cy2}, ${x2} ${y2}`);
+          }
+        } else {
+          pathEl.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+        }
+      });
+    },
+
     // --- INTERACTIVE MAP ---
     renderInteractiveMap: function(email) {
+      this.applyResponsiveMapLayout();
       
       const _u_profile = window.EroiDB.getUser(email);
       const _isT_profile = _u_profile && (_u_profile.role === "docente" || _u_profile.role === "admin");
@@ -6406,5 +6517,9 @@ window.finalizzaStudente = async function() {
     });
 
     window.EroiApp.init();
+    window.EroiApp.applyResponsiveMapLayout();
+    window.addEventListener('resize', () => {
+        window.EroiApp.applyResponsiveMapLayout();
+    });
   });
 })();

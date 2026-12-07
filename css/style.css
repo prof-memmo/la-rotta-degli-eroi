@@ -5915,4 +5915,65 @@ table.game-table tr:hover td {
     }
 }
 
+/* ==========================================================================
+   MAPPA VERTICALE A SERPENTINA SU SMARTPHONE (<= 768px)
+   Desktop e tablet (> 768px) restano 100% invariati (viewBox 900x550).
+   ========================================================================== */
+@media (max-width: 768px) {
+    #view-map.active {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 0 90px 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    #view-map .glass-panel {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 14px 10px 24px 10px !important;
+        margin-bottom: 0 !important;
+    }
+
+    #view-map .map-viewport {
+        flex-grow: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        border-radius: 12px !important;
+        display: block !important;
+        background-color: #1a1510;
+    }
+
+    #view-map .map-svg-overlay {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        display: block !important;
+    }
+
+    #view-map .map-decor-desktop {
+        display: none !important;
+    }
+
+    #view-map .map-node text:not(.map-node-emoji) {
+        font-size: 13.5px !important;
+    }
+
+    #view-map .map-path {
+        stroke-width: 3 !important;
+    }
+
+    #view-map .map-path.unlocked {
+        stroke-width: 4 !important;
+    }
+}
+
 
