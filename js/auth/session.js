@@ -66,18 +66,29 @@ Object.assign(window.Auth = window.Auth || {}, {
     },
 
     _handleFirebaseUser: async (fbUser) => {
+        const isValidAvatar = (val) => {
+            if (!val || typeof val !== 'string') return false;
+            const v = val.trim();
+            return !!v && v !== 'assets/avatar.png' && v !== '/assets/avatar.png';
+        };
+        const email = (fbUser && fbUser.email) ? fbUser.email.toLowerCase() : '';
+        const isSuperAdmin = (email === 'prof.memmo@gmail.com');
+        const isStudentVirtual = (fbUser && fbUser.uid && fbUser.uid.startsWith('stud_')) || (email && email.includes('@studente.profmemmo.it'));
+        const rawLocalAvatar = (localStorage.getItem('hub_user_avatar') || localStorage.getItem('fanta_user_avatar') || '').trim();
+        const localAvatar = (isValidAvatar(rawLocalAvatar) && (isSuperAdmin || !rawLocalAvatar.includes('prof-memmo-avatar'))) ? rawLocalAvatar : '';
+        const localStudentName = (localStorage.getItem('pm_student_name') || localStorage.getItem('hub_user_name') || '').trim();
+
         try {
-            const email = fbUser.email ? fbUser.email.toLowerCase() : '';
-            const isSuperAdmin = (email === 'prof.memmo@gmail.com');
             let hubRole = isSuperAdmin ? 'admin' : 'studente';
-            let hubName = isSuperAdmin ? 'Prof. Memmo' : (fbUser.displayName || 'Eroe');
+            let hubName = isSuperAdmin ? 'Prof. Memmo' : (fbUser.displayName || (isStudentVirtual && localStudentName) || 'Eroe');
+            let resolvedAvatar = isValidAvatar(fbUser.photoURL) ? fbUser.photoURL.trim() : '';
 
             // Impostazione immediata dell'utente per evitare race condition
             window.Auth._user = {
                 uid: fbUser.uid,
                 name: hubName,
-                avatar: fbUser.photoURL || 'assets/avatar.png',
-                role: isSuperAdmin ? 'admin' : 'docente',
+                avatar: resolvedAvatar || localAvatar || 'assets/avatars/6.png',
+                role: isSuperAdmin ? 'admin' : (isStudentVirtual ? 'studente' : 'docente'),
                 points: 0,
                 isGuest: false,
                 email: fbUser.email,
@@ -105,8 +116,9 @@ Object.assign(window.Auth = window.Auth || {}, {
                     if (hubData.anagrafica && hubData.anagrafica.nome) {
                         hubName = hubData.anagrafica.nome;
                     }
-                    if (hubData.avatar || (hubData.anagrafica && hubData.anagrafica.avatar)) {
-                        window.Auth._user.avatar = hubData.avatar || hubData.anagrafica.avatar;
+                    const hubAv = hubData.avatar || (hubData.anagrafica && hubData.anagrafica.avatar);
+                    if (isValidAvatar(hubAv)) {
+                        resolvedAvatar = hubAv.trim();
                     }
                     if (hubData.classId) window.Auth._user.classId = hubData.classId;
                     if (hubData.studentId) window.Auth._user.studentId = hubData.studentId;
@@ -117,9 +129,53 @@ Object.assign(window.Auth = window.Auth || {}, {
                         window.location.href = 'https://prof-memmo.github.io/prof-memmo-gestione-siti/portal.html';
                         return;
                     }
+                } else if (isStudentVirtual) {
+                    hubDocExists = true;
+                    hubRole = 'studente';
+                    if (localAvatar && !resolvedAvatar) {
+                        resolvedAvatar = localAvatar;
+                    }
+                    // Fallback cloud da hub_classes se localStorage non contiene l'avatar dello studente
+                    if (!resolvedAvatar) {
+                        try {
+                            let sClassId = '';
+                            let sStudentId = '';
+                            try {
+                                const tokRes = await fbUser.getIdTokenResult();
+                                if (tokRes && tokRes.claims) {
+                                    sClassId = tokRes.claims.classId || '';
+                                    sStudentId = tokRes.claims.studentId || '';
+                                }
+                            } catch (eTok) {}
+                            if (!sClassId && fbUser.uid && fbUser.uid.startsWith('stud_')) {
+                                const parts = fbUser.uid.split('_');
+                                if (parts.length >= 3) {
+                                    sClassId = parts[1];
+                                    if (!sStudentId) sStudentId = parts.slice(2).join('_');
+                                }
+                            }
+                            if (sClassId) {
+                                const cSnap = await window.fbDb.collection('hub_classes').doc(sClassId).get();
+                                if (cSnap.exists) {
+                                    const cData = cSnap.data() || {};
+                                    const students = Array.isArray(cData.students) ? cData.students : [];
+                                    const found = students.find(s => s && (s.studentAuthUid === fbUser.uid || (sStudentId && s.studentId === sStudentId)));
+                                    if (found && isValidAvatar(found.avatar)) {
+                                        resolvedAvatar = found.avatar.trim();
+                                    }
+                                }
+                            }
+                        } catch (eCls) {
+                            console.warn("Recupero avatar studente da hub_classes:", eCls);
+                        }
+                    }
                 }
             } catch (err) {
                 console.warn("Verifica Hub (fallback locale):", err);
+            }
+
+            if (!resolvedAvatar && localAvatar) {
+                resolvedAvatar = localAvatar;
             }
 
             // 2. Impostazione profilo utente sincronizzato
@@ -132,13 +188,23 @@ Object.assign(window.Auth = window.Auth || {}, {
             try {
                 const doc = await window.fbDb.collection('users').doc(fbUser.uid).get();
                 if (doc.exists) {
-                    const cloudData = doc.data();
-                    window.Auth._user = { ...cloudData, ...window.Auth._user };
+                    const cloudData = doc.data() || {};
+                    const finalAvatar = resolvedAvatar || (isValidAvatar(cloudData.avatar) ? cloudData.avatar.trim() : '') || 'assets/avatars/6.png';
+                    window.Auth._user = { ...cloudData, ...window.Auth._user, avatar: finalAvatar };
+                    if (!isValidAvatar(cloudData.avatar) && isValidAvatar(finalAvatar)) {
+                        await window.fbDb.collection('users').doc(fbUser.uid).set({ avatar: finalAvatar }, { merge: true }).catch(() => {});
+                    }
                 } else {
+                    window.Auth._user.avatar = resolvedAvatar || 'assets/avatars/6.png';
                     await window.fbDb.collection('users').doc(fbUser.uid).set(window.Auth._user, { merge: true });
                 }
             } catch (dbErr) {
+                window.Auth._user.avatar = resolvedAvatar || 'assets/avatars/6.png';
                 console.warn("Recupero documento users gioco:", dbErr);
+            }
+
+            if (isValidAvatar(window.Auth._user.avatar)) {
+                try { localStorage.setItem('hub_user_avatar', window.Auth._user.avatar); } catch (eLs) {}
             }
 
             localStorage.setItem('eroi_user', JSON.stringify(window.Auth._user));
@@ -151,7 +217,7 @@ Object.assign(window.Auth = window.Auth || {}, {
                 const userEmail = (window.Auth._user.email || '').toLowerCase();
                 let existingStud = window.EroiDB.getStudentProfile(userEmail);
                 const sName = window.Auth._user.name || window.Auth._user.nickname || fbUser.displayName || 'Studente';
-                const sAvatar = window.Auth._user.avatar || fbUser.photoURL || 'assets/avatars/6.png';
+                const sAvatar = (isValidAvatar(window.Auth._user.avatar) ? window.Auth._user.avatar : '') || (isValidAvatar(fbUser.photoURL) ? fbUser.photoURL : '') || localAvatar || 'assets/avatars/6.png';
                 if (!existingStud) {
                     existingStud = {
                         email: userEmail,
@@ -177,7 +243,7 @@ Object.assign(window.Auth = window.Auth || {}, {
                         existingStud.name = sName;
                         changed = true;
                     }
-                    if (sAvatar && (!existingStud.avatar || existingStud.avatar !== sAvatar)) {
+                    if (isValidAvatar(sAvatar) && (!isValidAvatar(existingStud.avatar) || existingStud.avatar !== sAvatar)) {
                         existingStud.avatar = sAvatar;
                         changed = true;
                     }
@@ -199,14 +265,12 @@ Object.assign(window.Auth = window.Auth || {}, {
 
         } catch (e) {
             console.error("Errore recupero/creazione dati cloud:", e);
-            const email = (fbUser && fbUser.email) ? fbUser.email.toLowerCase() : '';
-            const isSuperAdmin = (email === 'prof.memmo@gmail.com');
             
             window.Auth._user = {
                 uid: fbUser.uid,
-                name: isSuperAdmin ? 'Prof. Memmo' : (fbUser.displayName || (email ? email.split('@')[0] : 'Eroe')),
-                avatar: fbUser.photoURL || 'assets/avatar.png',
-                role: isSuperAdmin ? 'admin' : 'docente',
+                name: isSuperAdmin ? 'Prof. Memmo' : (fbUser.displayName || (isStudentVirtual && localStudentName) || (email ? email.split('@')[0] : 'Eroe')),
+                avatar: (isValidAvatar(fbUser.photoURL) ? fbUser.photoURL.trim() : '') || localAvatar || 'assets/avatars/6.png',
+                role: isSuperAdmin ? 'admin' : (isStudentVirtual ? 'studente' : 'docente'),
                 points: 0,
                 isGuest: false,
                 email: fbUser.email,
@@ -225,7 +289,7 @@ Object.assign(window.Auth = window.Auth || {}, {
                 const userEmail = (window.Auth._user.email || '').toLowerCase();
                 let existingStud = window.EroiDB.getStudentProfile(userEmail);
                 const sName = window.Auth._user.name || window.Auth._user.nickname || fbUser.displayName || 'Studente';
-                const sAvatar = window.Auth._user.avatar || fbUser.photoURL || 'assets/avatars/6.png';
+                const sAvatar = (isValidAvatar(window.Auth._user.avatar) ? window.Auth._user.avatar : '') || (isValidAvatar(fbUser.photoURL) ? fbUser.photoURL : '') || localAvatar || 'assets/avatars/6.png';
                 if (!existingStud) {
                     existingStud = {
                         email: userEmail,
@@ -251,7 +315,7 @@ Object.assign(window.Auth = window.Auth || {}, {
                         existingStud.name = sName;
                         changed = true;
                     }
-                    if (sAvatar && (!existingStud.avatar || existingStud.avatar !== sAvatar)) {
+                    if (isValidAvatar(sAvatar) && (!isValidAvatar(existingStud.avatar) || existingStud.avatar !== sAvatar)) {
                         existingStud.avatar = sAvatar;
                         changed = true;
                     }

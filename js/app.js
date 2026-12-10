@@ -497,6 +497,7 @@ window.finalizzaStudente = async function() {
         if (isTeacher) user.school = schoolInput;
         Auth._user = user;
         localStorage.setItem('eroi_user', JSON.stringify(user));
+        try { localStorage.setItem('hub_user_avatar', chosenAvatar); } catch (eLs) {}
         
         if (window.EroiDB && typeof window.EroiDB.loadAllData === 'function') {
             await window.EroiDB.loadAllData(false);
@@ -827,7 +828,15 @@ window.finalizzaStudente = async function() {
       
       // Renderizza Header Profile Widget e Dropdown Card
       if (user && profileWidget && profileDropdown) {
-        let avatarImg = user.avatar || user.photoURL || 'assets/avatars/6.png';
+        const cleanAvatar = (val) => {
+          if (!val || typeof val !== 'string') return '';
+          const v = val.trim();
+          return (v && v !== 'assets/avatar.png' && v !== '/assets/avatar.png') ? v : '';
+        };
+        const rawLsAvatar = cleanAvatar(localStorage.getItem('hub_user_avatar') || localStorage.getItem('fanta_user_avatar'));
+        const isAdminUser = user.role === 'admin' || (user.email && user.email.toLowerCase() === 'prof.memmo@gmail.com');
+        const lsHubAvatar = (rawLsAvatar && (isAdminUser || !rawLsAvatar.includes('prof-memmo-avatar'))) ? rawLsAvatar : '';
+        let avatarImg = cleanAvatar(user.avatar) || cleanAvatar(user.photoURL) || lsHubAvatar || 'assets/avatars/6.png';
         let levelText = '';
         let dropdownHtml = '';
         
@@ -838,7 +847,7 @@ window.finalizzaStudente = async function() {
           if (profile) {
             const u = window.EroiDB.getUser(user.email);
             const classId = u ? u.classId : "";
-            avatarImg = user.avatar || user.photoURL || (profile && profile.avatar) || this.getAvatarImage(profile.avatarClass);
+            avatarImg = cleanAvatar(user.avatar) || cleanAvatar(user.photoURL) || cleanAvatar(profile && profile.avatar) || lsHubAvatar || this.getAvatarImage(profile.avatarClass);
             levelText = `LIV. ${profile.level || 1}`;
             const nextInfo = window.EroiGame.getNextLevelInfo(profile.xp);
             
@@ -868,7 +877,7 @@ window.finalizzaStudente = async function() {
         } else {
           // Docente o Admin
           const roleText = user.role === 'admin' ? 'Amministratore' : 'Docente';
-          avatarImg = user.avatar || user.photoURL || 'assets/avatars/6.png';
+          avatarImg = cleanAvatar(user.avatar) || cleanAvatar(user.photoURL) || lsHubAvatar || 'assets/avatars/6.png';
           levelText = roleText;
           
           dropdownHtml = `
@@ -931,7 +940,7 @@ window.finalizzaStudente = async function() {
         
         profileWidget.innerHTML = `
           <div class="header-avatar-wrapper">
-            <img class="header-avatar-img" src="${avatarImg}" alt="${user.name}">
+            <img class="header-avatar-img" src="${avatarImg}" alt="${user.name}" onerror="this.onerror=null; this.src='assets/avatars/6.png';">
           </div>
           <div class="header-user-info" id="header-user-info-click" style="cursor: pointer;" title="Vai alla Dashboard">
             <span class="header-user-name">${user.name.split(' ')[0]}</span>
@@ -1755,10 +1764,18 @@ window.finalizzaStudente = async function() {
       const _isT_profile = _u_profile && (_u_profile.role === "docente" || _u_profile.role === "admin");
       let profile = _isT_profile ? window.EroiDB.getTeacherPlayerProfile(email) : window.EroiDB.getStudentProfile(email);
       const authUser = (typeof Auth !== 'undefined' && typeof Auth.getUser === 'function') ? Auth.getUser() : null;
+      const cleanDashAvatar = (val) => {
+        if (!val || typeof val !== 'string') return '';
+        const v = val.trim();
+        return (v && v !== 'assets/avatar.png' && v !== '/assets/avatar.png') ? v : '';
+      };
+      const rawDashLsAvatar = cleanDashAvatar(localStorage.getItem('hub_user_avatar') || localStorage.getItem('fanta_user_avatar'));
+      const isDashAdmin = (authUser && authUser.role === 'admin') || (email && email.toLowerCase() === 'prof.memmo@gmail.com');
+      const dashLsAvatar = (rawDashLsAvatar && (isDashAdmin || !rawDashLsAvatar.includes('prof-memmo-avatar'))) ? rawDashLsAvatar : '';
 
       if (!profile) {
         const fallbackName = (authUser && (authUser.name || authUser.nickname || authUser.displayName)) || (_u_profile && (_u_profile.name || _u_profile.nickname)) || "Eroe";
-        const fallbackAvatar = (authUser && (authUser.avatar || authUser.photoURL)) || (_u_profile && _u_profile.avatar) || "assets/avatars/6.png";
+        const fallbackAvatar = cleanDashAvatar(authUser && authUser.avatar) || cleanDashAvatar(authUser && authUser.photoURL) || cleanDashAvatar(_u_profile && _u_profile.avatar) || dashLsAvatar || "assets/avatars/6.png";
         profile = {
           email: email,
           name: fallbackName,
@@ -1783,7 +1800,7 @@ window.finalizzaStudente = async function() {
 
       const avatarBox = document.getElementById('stud-dashboard-avatar');
       if (avatarBox) {
-        let avatarSrc = (authUser && (authUser.avatar || authUser.photoURL)) || (profile && profile.avatar) || (_u_profile && _u_profile.avatar) || this.getAvatarImage(profile.avatarClass);
+        let avatarSrc = cleanDashAvatar(authUser && authUser.avatar) || cleanDashAvatar(authUser && authUser.photoURL) || cleanDashAvatar(profile && profile.avatar) || cleanDashAvatar(_u_profile && _u_profile.avatar) || dashLsAvatar || this.getAvatarImage(profile.avatarClass);
         avatarBox.innerHTML = `
           <div class="dashboard-avatar-container" id="dashboard-avatar-container-3d">
             <div class="portrait-particles-container" id="dashboard-avatar-particles"></div>
