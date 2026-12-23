@@ -5,7 +5,11 @@ Object.assign(window.Auth = window.Auth || {}, {
         } catch(e) {}
         
         window.Auth._user = null;
-        localStorage.removeItem('eroi_user');
+        [
+            'eroi_user', 'hub_user_name', 'hub_user_role', 'hub_user_avatar',
+            'hub_user_class', 'pm_student_class', 'pm_student_name', 'pm_student_id',
+            'fanta_active_team_code'
+        ].forEach(k => localStorage.removeItem(k));
         sessionStorage.removeItem('introVideoPlayed');
         sessionStorage.removeItem('eroi_last_active_view');
         window.dispatchEvent(new CustomEvent('authChange'));

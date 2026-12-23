@@ -2373,14 +2373,18 @@ window.finalizzaStudente = async function() {
           { type: 'crittografia', label: 'Crittografia', icon: 'assets/icone-giochi/9.png?v=2' },
           { type: 'indovinello', label: 'Indovinello', icon: 'assets/icone-giochi/10.png?v=2' },
           { type: 'anagramma', label: 'Anagramma', icon: 'assets/icone-giochi/11.png?v=2' },
-          { type: 'differenze', label: 'Differenze', icon: 'assets/icone-giochi/12.png?v=2' }
+          { type: 'differenze', label: 'Differenze', icon: 'assets/icone-giochi/12.png?v=2' },
+          { type: 'difendi', label: 'Difendi Eroe', faIcon: 'fa-shield-halved' },
+          { type: 'connessioni', label: 'Filo Rosso', faIcon: 'fa-link' }
         ];
 
         return `
           <div class="mission-minigames-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px;">
             ${games.map(g => `
               <button class="btn btn-secondary minigame-pill-btn" style="padding: 6px 10px; font-size: 0.74rem; display: flex; align-items: center; gap: 8px; justify-content: flex-start; background: rgba(212,175,55,0.06); border: 1px solid rgba(212,175,55,0.22); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; text-align: left;" onmouseover="this.style.background='rgba(212,175,55,0.18)'; this.style.borderColor='var(--gold)';" onmouseout="this.style.background='rgba(212,175,55,0.06)'; this.style.borderColor='rgba(212,175,55,0.22)';" onclick="EroiApp.startMinigame('${g.type}', '${missionId}')">
-                <img src="${g.icon}" alt="" style="width: 22px; height: 22px; object-fit: contain; aspect-ratio: 1/1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4)); flex-shrink: 0;" />
+                ${g.faIcon
+                  ? `<i class="fa-solid ${g.faIcon}" style="width: 22px; text-align: center; color: var(--gold); font-size: 0.95rem; flex-shrink: 0;"></i>`
+                  : `<img src="${g.icon}" alt="" style="width: 22px; height: 22px; object-fit: contain; aspect-ratio: 1/1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4)); flex-shrink: 0;" />`}
                 <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">${g.label}</span>
               </button>
             `).join('')}
